@@ -1,0 +1,9 @@
+*.jl.*.cov
+*.jl.cov
+*.jl.mem
+*.log
+*~
+.vscode/
+/Manifest.toml
+/coverage
+/test/Manifest.toml
