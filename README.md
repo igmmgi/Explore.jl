@@ -1,6 +1,14 @@
 # Explore.jl
 
-Interactive Julia variable browser — basically, a more powerful varinfo(). Built using [Tachikoma.jl](https://github.com/kahliburke/Tachikoma.jl).
+Interactive Julia variable browser — basically, a more powerful `varinfo()`. Built using [Tachikoma.jl](https://github.com/kahliburke/Tachikoma.jl).
+
+**Tree view** — browse workspace variables, structs, dicts, and named tuples with a detail pane:
+
+![Tree view](screenshots/screenshot1.png)
+
+**Table view** — sortable, filterable, paginated DataFrame browser:
+
+![Table view](screenshots/screenshot2.png)
 
 ## Features
 

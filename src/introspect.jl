@@ -126,8 +126,9 @@ end
     introspect(x, name; depth=0, max_depth=2, seen=Set())
 
 Build an `ExploreNode` tree for object `x`. Handles cycle detection
-via the `seen` set of object ids. Nodes beyond `max_depth` get a
-placeholder child and are loaded lazily on expansion.
+via the `seen` set of object ids (tracking the current ancestor path).
+Nodes beyond `max_depth` get a placeholder child and are loaded lazily
+on expansion.
 """
 function introspect(x, name::String=""; depth::Int=0, max_depth::Int=2, seen::Set{UInt64}=Set{UInt64}())
     if ismutable(x)
@@ -151,6 +152,12 @@ function introspect(x, name::String=""; depth::Int=0, max_depth::Int=2, seen::Se
     # At depth limit but still explorable → placeholder for lazy loading
     if !within_limit && explorable
         children = [ExploreNode(; name=_LAZY_SENTINEL)]
+    end
+
+    # Remove from seen so sibling branches can encounter the same object.
+    # This ensures only true ancestor cycles are flagged, not shared refs.
+    if ismutable(x)
+        delete!(seen, objectid(x))
     end
 
     return ExploreNode(;
