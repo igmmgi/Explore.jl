@@ -32,7 +32,7 @@ end
 
 should_quit(m::ExploreApp) = m.quit
 
-function launch_tui(data, name::String)
+function build_app_model(data, name::String)
     root = introspect(data, name; max_depth=2)
     node_map = IdDict{TreeNode,ExploreNode}()
     tree_root = to_tree_node(root, node_map)
@@ -60,7 +60,11 @@ function launch_tui(data, name::String)
     )
 
     _update_detail_pane!(model)
+    return model
+end
 
+function launch_tui(data, name::String)
+    model = build_app_model(data, name)
     app(model)
 end
 
@@ -203,17 +207,14 @@ function _update_detail_pane!(m::ExploreApp)
         en = get(m.node_map, selected_tree_node, nothing)
         if en !== nothing
             set_content!(m.detail_pane, _make_detail_lines(en))
-            is_tab = _is_tableable(en.raw_value)
-            if is_tab
-                if m.table === nothing || m.table_source !== en.raw_value
-                    m.table = _make_paged_table(en.raw_value)
-                    m.table_source = en.raw_value
-                end
-                m.tab_available = true
-            elseif _is_tableable(m.root_data)
-                if m.table === nothing || m.table_source !== m.root_data
-                    m.table = _make_paged_table(m.root_data)
-                    m.table_source = m.root_data
+            
+            target_source = _is_tableable(en.raw_value) ? en.raw_value :
+                            _is_tableable(m.root_data) ? m.root_data : nothing
+
+            if target_source !== nothing
+                if m.table_source !== target_source
+                    m.table = _make_paged_table(target_source)
+                    m.table_source = target_source
                 end
                 m.tab_available = true
             else
@@ -318,32 +319,24 @@ function view(m::ExploreApp, f::Frame)
     end
 
     # ── Status bar ──
-    left_spans = Span[]
-    push!(left_spans, Span(" ↑↓", tstyle(:accent, bold=true)))
-    push!(left_spans, Span(" nav ", tstyle(:text_dim)))
-    push!(left_spans, Span(" • ", tstyle(:border)))
-    push!(left_spans, Span("⏎", tstyle(:accent, bold=true)))
-    push!(left_spans, Span(" open ", tstyle(:text_dim)))
-    push!(left_spans, Span(" • ", tstyle(:border)))
-    push!(left_spans, Span("e", tstyle(:accent, bold=true)))
-    push!(left_spans, Span(" expand ", tstyle(:text_dim)))
-    push!(left_spans, Span(" • ", tstyle(:border)))
-    push!(left_spans, Span("c", tstyle(:accent, bold=true)))
-    push!(left_spans, Span(" collapse ", tstyle(:text_dim)))
-
+    commands = [
+        (" ↑↓", " nav "),
+        ("⏎", " open "),
+        ("e", " expand "),
+        ("c", " collapse ")
+    ]
     if m.tab_available
-        push!(left_spans, Span(" • ", tstyle(:border)))
-        push!(left_spans, Span("⇥", tstyle(:success, bold=true)))
-        push!(left_spans, Span(" view ", tstyle(:text_dim)))
+        push!(commands, ("⇥", " view "))
+    end
+    if m.focus == :table
+        push!(commands, ("< >", " pan "), ("shift+←→", " fast pan "))
     end
 
-    if m.focus == :table
-        push!(left_spans, Span(" • ", tstyle(:border)))
-        push!(left_spans, Span("< >", tstyle(:accent, bold=true)))
-        push!(left_spans, Span(" pan ", tstyle(:text_dim)))
-        push!(left_spans, Span(" • ", tstyle(:border)))
-        push!(left_spans, Span("shift+←→", tstyle(:accent, bold=true)))
-        push!(left_spans, Span(" fast pan ", tstyle(:text_dim)))
+    left_spans = Span[]
+    for (i, (key, desc)) in enumerate(commands)
+        i > 1 && push!(left_spans, Span(" • ", tstyle(:border)))
+        push!(left_spans, Span(key, tstyle(key == "⇥" ? :success : :accent, bold=true)))
+        push!(left_spans, Span(desc, tstyle(:text_dim)))
     end
 
     right_spans = [

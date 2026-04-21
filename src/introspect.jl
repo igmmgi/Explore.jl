@@ -95,15 +95,12 @@ function type_label(x)
 end
 
 """Expandable?"""
-function is_explorable(x)
-    # Specific container types
-    x isa AbstractDict && return true
-    x isa NamedTuple && return true
-    x isa Tuple && return length(x) > 0
-    x isa Module && return true
-    x isa AbstractArray && return _array_explorable(x)
-    return _is_struct_like(x)
-end
+is_explorable(x::AbstractDict) = true
+is_explorable(x::NamedTuple) = true
+is_explorable(x::Tuple) = !isempty(x)
+is_explorable(x::Module) = true
+is_explorable(x::AbstractArray) = _array_explorable(x)
+is_explorable(x) = _is_struct_like(x)
 
 """Arrays are explorable if elements are not plain numbers/strings."""
 function _array_explorable(x::AbstractArray)
@@ -255,6 +252,8 @@ function _build_children(x, depth, max_depth, seen)
     end
     return nodes
 end
+
+
 
 
 """
